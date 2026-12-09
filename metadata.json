@@ -1,0 +1,8 @@
+{
+  "name": "Naa Dukaan",
+  "description": "Offline-first Indian Dukaan management app in Telugu and English for customer Udhaar ledger, payment collection, inventory, and daily reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

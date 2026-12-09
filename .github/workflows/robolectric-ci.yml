@@ -1,0 +1,88 @@
+name: Android Robolectric & Build CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  robolectric-and-build:
+    name: Robolectric Tests & APK Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK components (API 36 / 36.1)
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager \
+            "platform-tools" \
+            "build-tools;36.0.0" \
+            "platforms;android-36" \
+            "platforms;android-36.1"
+
+      - name: Cache Robolectric Maven SDK artifacts
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-sdk-4.16.1-api36-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            robolectric-sdk-4.16.1-api36-
+
+      - name: Set up Gradle & Dependency Caching
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Prepare debug keystore for debug APK signing
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Run all JVM & Robolectric unit tests (all 12 test classes)
+        id: run_tests
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --continue --console=plain 2>&1 | tee test-output.log
+
+      - name: Upload Robolectric & JVM test reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports-${{ github.run_id }}
+          retention-days: 14
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+            test-output.log
+
+      - name: Verify Debug APK and Release Kotlin compilation
+        run: |
+          ./gradlew :app:compileDebugKotlin :app:assembleDebug :app:compileReleaseKotlin --console=plain
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload Debug APK artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: naa-kirana-debug-apk-${{ github.run_id }}
+          retention-days: 7
+          path: app/build/outputs/apk/debug/app-debug.apk

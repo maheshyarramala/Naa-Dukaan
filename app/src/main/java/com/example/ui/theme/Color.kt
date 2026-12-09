@@ -1,0 +1,65 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Primary Royal Peacock Emerald (Modern Indian Clothing Boutique Identity)
+val KiranaGreenPrimary = Color(0xFF0A5C48)
+val KiranaGreenDark = Color(0xFF063D30)
+val KiranaGreenLight = Color(0xFF127A61)
+val KiranaGreenMint = Color(0xFF34D399)
+val KiranaGreenContainer = Color(0xFFE0F2EC)
+val KiranaOnGreenContainer = Color(0xFF053327)
+
+// Secondary Peacock Slate Teal
+val KiranaSecondary = Color(0xFF28666E)
+val KiranaSecondaryContainer = Color(0xFFE4F0F2)
+val KiranaOnSecondaryContainer = Color(0xFF0C3136)
+
+// Tertiary Warm Marigold / Zari Gold (Indian Boutique & Offer Accent)
+val KiranaSaffron = Color(0xFFC87408)
+val KiranaSaffronContainer = Color(0xFFFEF3D8)
+val KiranaOnSaffronContainer = Color(0xFF452003)
+
+// Light Surfaces & Warm Ivory Sandstone Neutrals
+val KiranaBackground = Color(0xFFFAF8F4)
+val KiranaSurface = Color(0xFFFFFFFF)
+val KiranaSurfaceElevated = Color(0xFFFFFDF9)
+val KiranaSurfaceVariant = Color(0xFFF2EFE8)
+val KiranaOutline = Color(0xFFDCD6C9)
+val KiranaOutlineSubtle = Color(0xFFEBE6DC)
+val KiranaTextPrimary = Color(0xFF151C19)
+val KiranaTextSecondary = Color(0xFF56605B)
+
+// Dark Surfaces & Neutrals (Luxury Deep Charcoal-Teal Boutique Dark Theme)
+val KiranaDarkBackground = Color(0xFF0E1412)
+val KiranaDarkSurface = Color(0xFF161F1C)
+val KiranaDarkSurfaceVariant = Color(0xFF1F2B27)
+val KiranaDarkOutline = Color(0xFF31443D)
+val KiranaDarkOutlineSubtle = Color(0xFF24342E)
+val KiranaDarkTextPrimary = Color(0xFFF1F5F3)
+val KiranaDarkTextSecondary = Color(0xFFAABAB3)
+val KiranaDarkGreenPrimary = Color(0xFF4ADBA8)
+val KiranaDarkGreenContainer = Color(0xFF133F32)
+val KiranaDarkOnGreenContainer = Color(0xFFD2F9EA)
+val KiranaDarkSecondary = Color(0xFF67D5E0)
+val KiranaDarkSecondaryContainer = Color(0xFF15363B)
+val KiranaDarkOnSecondaryContainer = Color(0xFFCFF4F8)
+val KiranaDarkSaffron = Color(0xFFF6C244)
+val KiranaDarkSaffronContainer = Color(0xFF422C08)
+val KiranaDarkOnSaffronContainer = Color(0xFFFEF3D8)
+
+// Semantic Accounting Colors (Light defaults kept exported for backward compatibility)
+val KiranaDebitRed = Color(0xFFB91C1C)
+val KiranaDebitContainer = Color(0xFFFEE2E2)
+val KiranaCreditGreen = Color(0xFF0D7A4E)
+val KiranaCreditContainer = Color(0xFFDCFCE7)
+val KiranaWarningAmber = Color(0xFFB45309)
+val KiranaWarningContainer = Color(0xFFFEF3C7)
+
+// Semantic Accounting Colors (Dark mode variants)
+val KiranaDarkDebitRed = Color(0xFFF87171)
+val KiranaDarkDebitContainer = Color(0xFF451A1A)
+val KiranaDarkCreditGreen = Color(0xFF4ADE80)
+val KiranaDarkCreditContainer = Color(0xFF133A25)
+val KiranaDarkWarningAmber = Color(0xFFFBBF24)
+val KiranaDarkWarningContainer = Color(0xFF422C08)

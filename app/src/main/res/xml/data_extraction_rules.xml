@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- Exclude local App Lock PIN hash and lockout state from cloud backup -->
+        <exclude domain="sharedpref" path="naa_kirana_app_lock_prefs.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <!-- Exclude device-bound Keystore-sealed PIN hash from device-to-device transfer -->
+        <exclude domain="sharedpref" path="naa_kirana_app_lock_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>
