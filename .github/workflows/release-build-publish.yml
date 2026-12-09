@@ -1,0 +1,286 @@
+name: Versioned APK/AAB Build & Publish
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Release version name (SemVer, e.g. 1.0.1)'
+        required: true
+        default: '1.0.1'
+        type: string
+      version_code:
+        description: 'Optional integer versionCode (auto-calculated from version_name if blank)'
+        required: false
+        default: ''
+        type: string
+      publish_to_play_store:
+        description: 'Upload signed AAB to Google Play Console (requires PLAY_SERVICE_ACCOUNT_JSON secret)'
+        required: false
+        default: false
+        type: boolean
+      play_track:
+        description: 'Google Play release track'
+        required: false
+        default: 'internal'
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      create_git_tag:
+        description: 'Create and push Git tag v<version_name> for this manual release'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    name: Build & Publish Naa Dukaan
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate release version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "push" ]; then
+            RAW_VERSION="${REF_NAME#v}"
+          else
+            RAW_VERSION="${INPUT_VERSION_NAME#v}"
+          fi
+
+          if ! [[ "$RAW_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Invalid version '$RAW_VERSION'. Expected semantic version like 1.0.0 (or tag v1.0.0)."
+            exit 1
+          fi
+
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+
+          if [ -n "${INPUT_VERSION_CODE}" ]; then
+            if ! [[ "${INPUT_VERSION_CODE}" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::Invalid version_code '${INPUT_VERSION_CODE}'. Must be a positive integer."
+              exit 1
+            fi
+            VERSION_CODE="${INPUT_VERSION_CODE}"
+          else
+            # Monotonic Play Store versionCode: MAJOR*10000 + MINOR*100 + PATCH (e.g. 1.2.3 -> 10203)
+            VERSION_CODE=$(( 10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH ))
+            if [ "$VERSION_CODE" -lt 1 ]; then
+              VERSION_CODE=1
+            fi
+          fi
+
+          TAG_NAME="v${RAW_VERSION}"
+          echo "version_name=${RAW_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release version: ${TAG_NAME} (versionName=${RAW_VERSION}, versionCode=${VERSION_CODE})"
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK components (API 36 / 36.1)
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager \
+            "platform-tools" \
+            "build-tools;36.0.0" \
+            "platforms;android-36" \
+            "platforms;android-36.1"
+
+      - name: Set up Gradle & Dependency Caching
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Prepare signing keystore
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            KEYSTORE_FILE="${RUNNER_TEMP}/my-upload-key.jks"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            chmod 600 "$KEYSTORE_FILE"
+            echo "has_release_keystore=true" >> "$GITHUB_OUTPUT"
+            echo "keystore_path=${KEYSTORE_FILE}" >> "$GITHUB_OUTPUT"
+            echo "Release upload keystore prepared."
+          else
+            if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+              base64 --decode debug.keystore.base64 > debug.keystore
+            fi
+            echo "has_release_keystore=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Release signing secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD) not set. Building versioned Debug APK instead."
+          fi
+
+      - name: Build Signed Release APK & Play Store AAB
+        if: steps.signing.outputs.has_release_keystore == 'true'
+        env:
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease :app:bundleRelease \
+            -PappVersionName="${VERSION_NAME}" \
+            -PappVersionCode="${VERSION_CODE}" \
+            --no-daemon --console=plain
+
+      - name: Build Versioned Debug APK (fallback when release keystore is not configured)
+        if: steps.signing.outputs.has_release_keystore != 'true'
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleDebug \
+            -PappVersionName="${VERSION_NAME}" \
+            -PappVersionCode="${VERSION_CODE}" \
+            --no-daemon --console=plain
+
+      - name: Package versioned release artifacts and SHA-256 checksums
+        id: artifacts
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          HAS_RELEASE: ${{ steps.signing.outputs.has_release_keystore }}
+        run: |
+          set -euo pipefail
+          OUT_DIR="release-artifacts"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
+
+          if [ "$HAS_RELEASE" = "true" ]; then
+            APK_NAME="NaaDukaan-v${VERSION_NAME}-${VERSION_CODE}-release.apk"
+            AAB_NAME="NaaDukaan-v${VERSION_NAME}-${VERSION_CODE}-release.aab"
+            cp app/build/outputs/apk/release/app-release.apk "${OUT_DIR}/${APK_NAME}"
+            cp app/build/outputs/bundle/release/app-release.aab "${OUT_DIR}/${AAB_NAME}"
+            echo "apk_path=${OUT_DIR}/${APK_NAME}" >> "$GITHUB_OUTPUT"
+            echo "aab_path=${OUT_DIR}/${AAB_NAME}" >> "$GITHUB_OUTPUT"
+            echo "build_variant=Release (Signed)" >> "$GITHUB_OUTPUT"
+          else
+            APK_NAME="NaaDukaan-v${VERSION_NAME}-${VERSION_CODE}-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "${OUT_DIR}/${APK_NAME}"
+            echo "apk_path=${OUT_DIR}/${APK_NAME}" >> "$GITHUB_OUTPUT"
+            echo "aab_path=" >> "$GITHUB_OUTPUT"
+            echo "build_variant=Debug (Fallback — add release keystore secrets for signed Release APK/AAB)" >> "$GITHUB_OUTPUT"
+          fi
+
+          (cd "$OUT_DIR" && sha256sum * > SHA256SUMS.txt)
+          ls -lh "$OUT_DIR"
+
+      - name: Upload versioned workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: naa-dukaan-v${{ steps.version.outputs.version_name }}-${{ steps.version.outputs.version_code }}
+          retention-days: 30
+          path: release-artifacts/*
+
+      - name: Create and push Git tag for manual release
+        if: github.event_name == 'workflow_dispatch' && inputs.create_git_tag == true
+        env:
+          TAG_NAME: ${{ steps.version.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          if git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
+            echo "Tag ${TAG_NAME} already exists; skipping tag creation."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG_NAME" -m "Release ${TAG_NAME}"
+            git push origin "$TAG_NAME"
+          fi
+
+      - name: Publish Versioned GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag_name }}
+          name: Naa Dukaan ${{ steps.version.outputs.tag_name }}
+          generate_release_notes: true
+          make_latest: true
+          body: |
+            ### Naa Dukaan ${{ steps.version.outputs.tag_name }}
+            - **Package ID:** `com.maheshyarramala.naadukaan`
+            - **Version Name:** `${{ steps.version.outputs.version_name }}`
+            - **Version Code:** `${{ steps.version.outputs.version_code }}`
+            - **Build Variant:** ${{ steps.artifacts.outputs.build_variant }}
+          files: |
+            release-artifacts/*
+
+      - name: Check Google Play publish readiness
+        id: play_check
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          EVENT_NAME: ${{ github.event_name }}
+          MANUAL_PUBLISH: ${{ inputs.publish_to_play_store }}
+          HAS_RELEASE: ${{ steps.signing.outputs.has_release_keystore }}
+          INPUT_TRACK: ${{ inputs.play_track }}
+        run: |
+          set -euo pipefail
+          TRACK="${INPUT_TRACK:-internal}"
+          if [ "$HAS_RELEASE" = "true" ] && [ -n "$PLAY_JSON" ] && { [ "$EVENT_NAME" = "push" ] || [ "$MANUAL_PUBLISH" = "true" ]; }; then
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+            echo "track=${TRACK}" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            echo "track=${TRACK}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish Signed AAB to Google Play Console
+        if: steps.play_check.outputs.should_publish == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.maheshyarramala.naadukaan
+          releaseFiles: ${{ steps.artifacts.outputs.aab_path }}
+          track: ${{ steps.play_check.outputs.track }}
+          status: completed
+          releaseName: ${{ steps.version.outputs.tag_name }}
+
+      - name: Clean up temporary keystore
+        if: always()
+        env:
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+        run: |
+          if [ -n "${KEYSTORE_PATH:-}" ] && [ -f "$KEYSTORE_PATH" ]; then
+            rm -f "$KEYSTORE_PATH"
+          fi
