@@ -1,12 +1,14 @@
 package com.example
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.example.core.LocaleHelper
@@ -122,7 +124,7 @@ class NaaKiranaPhase6UiRobolectricTest {
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithTag("about_legal_screen").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("Offline-First Privacy Policy").assertIsDisplayed()
+        composeRule.onNodeWithText("Privacy Policy").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -209,10 +211,16 @@ class NaaKiranaPhase6UiRobolectricTest {
             composeRule.onAllNodesWithTag("backup_integrity_card").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("backup_integrity_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("backup_list")
+            .performScrollToNode(hasTestTag("backup_create_snapshot_btn"))
         composeRule.onNodeWithTag("backup_create_snapshot_btn").performClick()
 
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithTag("backup_restore_safety_button").fetchSemanticsNodes().isNotEmpty()
+            runCatching {
+                composeRule.onNodeWithTag("backup_list")
+                    .performScrollToNode(hasTestTag("backup_restore_safety_button"))
+                composeRule.onAllNodesWithTag("backup_restore_safety_button").fetchSemanticsNodes().isNotEmpty()
+            }.getOrDefault(false)
         }
         composeRule.onNodeWithTag("backup_restore_safety_button").assertIsDisplayed()
     }

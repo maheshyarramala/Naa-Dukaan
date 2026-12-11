@@ -117,8 +117,16 @@ class NaaDukaanClothingPhase1UiRobolectricTest {
         composeRule.onNodeWithTag("color_option_hex_input").performTextInput("#556B2F")
         composeRule.onNodeWithTag("color_option_save_button").performClick()
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodesWithText("Olive").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithTag("color_option_name_input").fetchSemanticsNodes().isEmpty()
         }
+        composeRule.waitUntil(5_000) {
+            runCatching {
+                composeRule.onNodeWithTag("color_options_list")
+                    .performScrollToNode(hasText("Olive"))
+                composeRule.onAllNodesWithText("Olive").fetchSemanticsNodes().isNotEmpty()
+            }.getOrDefault(false)
+        }
+        composeRule.onNodeWithText("Olive").assertIsDisplayed()
 
         // Navigate back to Stock
         composeRule.onNodeWithTag("top_bar_back").performClick()
