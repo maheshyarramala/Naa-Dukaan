@@ -1,71 +1,123 @@
-# Naa Kirana (నా కిరాణా) — Phase 1, Phase 2, Phase 3 & Phase 4
+# Naa Dukaan (నా దుకాణ్)
 
-**మీ షాప్ లెక్కలు… ఇక మీ చేతుల్లోనే!**
+**మీ బట్టల షాప్ లెక్కలు… ఇక మీ చేతుల్లోనే!**
+*Your clothing store inventory, POS billing, Udhaar ledger & accounts — right in your hands.*
 
-Naa Kirana is a native, offline-first Android retail and financial management application built in Kotlin and Jetpack Compose for individual Indian Kirana and grocery store owners.
+**Naa Dukaan** is a native, 100% offline-first Android retail management application built in Kotlin and Jetpack Compose for Indian clothing and retail shop owners, with full bilingual support in **Telugu (తెలుగు)** and **English**.
 
-## Key Features
+- **Package ID:** `com.maheshyarramala.naadukaan`
+- **Minimum Android Version:** Android 7.0 (API 24) · **Target SDK:** Android 16 (API 36)
+- **Core Promise:** Offline-first, zero ads, exact rupee/paise accounting, and your shop data stays on your device (and your own Google Drive when you choose to back up).
 
-### Phase 1 Foundation (Preserved)
-- **Bilingual Experience (Telugu Primary & English Secondary):** Immediate live switching between తెలుగు (`res/values-te/strings.xml`) and English (`res/values/strings.xml`), preserving Telugu customer, supplier, expense, and product names regardless of UI language.
-- **4-Step Shop Onboarding:** Welcome branding, language selection, shop profile setup, and persistent completion stored via Room + DataStore (fixed duplicate IME inset padding so soft-keyboard input on Step 3 renders cleanly).
-- **Home Dashboard & Demo Mode:** Real-time Room-backed summary cards (Sales, Customer Udhaar, Supplier Due, Low Stock, Collections, Expenses, Gross Profit, Stock Valuation), quick actions, recent activity stream, and optional Demo Data Mode.
-- **Customer Management & Udhaar Ledger:** Full customer CRUD with archiving/deletion protection, immutable append-only ledger (`OPENING_BALANCE`, `CREDIT_PURCHASE`, `MANUAL_DEBIT`, `PAYMENT_RECEIVED`, `ADJUSTMENT`, `REVERSAL`), exact `Long` paise arithmetic, and Android Share Sheet statement export.
+---
 
-### Phase 2 (Advanced Inventory, POS Billing & Automatic Stock Accounting)
-- **Upgraded Product Management & 12 Bilingual Categories:**
-  - Optional Telugu and English names, brand, barcode, GST rate (basis points), HSN code, active/inactive POS visibility toggle, product photo via Android Photo Picker (`PickVisualMedia`), and 8 units (`PIECE`, `PACKET`, `BOX`, `KG`, `GRAM`, `LITRE`, `ML`, `DOZEN`).
-  - Exact integer milli-unit quantities (`1 unit = 1,000 milli-units`) and `BigDecimal` / `Long` paise arithmetic — zero floating-point rounding bugs.
-  - **Friction-Free Quick Product & Stock Entry:** Only Product Name and Selling Price are required (Purchase Price, Initial Stock, and Min Stock default safely if left blank), with visible inline error feedback, inline `+ Stock` quick-restock buttons directly on `StockScreen`, and `QuickStockAddDialog`.
-- **Fast POS Billing, Weight Presets & Returns:**
-  - Search/barcode scan, category chips, weight presets (`100g`–`1.5kg` / `ml`–`L`), split payments (Cash + UPI + Card + Customer Credit), configurable negative-stock rule, partial/full `SalesReturnEntity` processing, sale cancellation/reversal, and Thermal 80mm / A4 PDF + `PrintManager` receipts.
+## Download APK
 
-### Phase 3 (Suppliers, Purchases, Expenses, Accounts & Financial Reports)
-- **Supplier Management & Ledger (`SuppliersScreen`, `SupplierDetailScreen`, `SupplierLedgerScreen`):**
-  - Full supplier CRUD (`SupplierEntity`: name, business name, phone, WhatsApp, address, opening payable, notes), derived payable balances from `SupplierLedgerEntity`, purchase & payment history, and safe archive/delete protection (blocked if outstanding payable != 0).
-  - Supplier payments (`SupplierPaymentScreen`) against specific purchase bills or on-account/advance, with safe payment reversal/replacement that restores bill dues and refunds financial accounts without altering historical rows.
-- **Multi-Item Purchase Entry & Returns (`PurchaseHistoryScreen`, `PurchaseEntryScreen`, `PurchaseDetailScreen`):**
-  - Multi-item decimal quantity purchases (`0.50 kg`, `1.25 L`), item discounts, GST, bill-level discounts, transport/extra charges, and paid/partial/unpaid split tracking.
-  - **Weighted-Average Purchase Cost:** Uses `BigDecimal` (`RoundingMode.HALF_UP`) across existing positive stock + incoming purchase quantity including proportional bill charges/discounts, updating `StockMovementEntity(PURCHASE)` and `SupplierLedgerEntity(PURCHASE_BILL)` atomically.
-  - Safe purchase editing (replacement + cancellation reversal) and partial/full **Purchase Returns** (`PurchaseReturnEntity`) blocking over-returns, deducting inventory via `StockMovementType.PURCHASE_RETURN`, and allocating credit-note adjustment vs cash/bank refund inflow.
-- **Shop Expenses & Dynamic Categories (`ExpensesScreen`, `AddEditExpenseScreen`, `ExpenseCategoriesScreen`):**
-  - Expense entry linked to accounts (`Cash`, `UPI`, `Bank Account`, `Card / Other`) and optional receipt photo via `PickVisualMedia`.
-  - 12 seeded Telugu/English Kirana expense categories + custom category CRUD with `DefaultCategoryProtected` / `CategoryInUse` safeguards, and immutable reversal-based safe editing/deleting.
-- **Cash, UPI & Bank Accounts (`AccountsScreen`, `AccountDetailScreen`):**
-  - Real-time liquid balances (`openingBalancePaise + inflows - outflows`), custom bank/wallet creation, opening balance editing, and 2-legged atomic **Internal Account Transfers** (`TRANSFER_OUT` / `TRANSFER_IN`) excluded from operating cash flow and P&L calculations.
-- **Profit & Loss & Financial Reports (`ReportsScreen`):**
-  - 8 date filters (`Today`, `Yesterday`, `This Week`, `7 Days`, `This Month`, `Previous Month`, `All Time`, `Custom DateRangePicker`).
-  - Real calculated P&L Summary (`Net Sales`, `Estimated COGS`, `Gross Profit`, `Shop Expenses`, `Net Profit Estimate`), Collections & Payables, Operating Cash Inflow/Outflow per account, Category Expense Breakdown, Best-Selling Products, and Unified `FinancialLedgerEntryEntity` stream — without double-counting credit sales, customer udhaar collections, purchases, or internal transfers.
+Download the latest versioned `.apk` directly from the **[GitHub Releases](../../releases)** tab:
 
-### Phase 4 (Customer Engagement, Smart Inventory, Business Intelligence, Backup & Entitlements)
-- **Customer Engagement & WhatsApp (`CustomerDetailScreen`, `SaleDetailScreen`, `WhatsAppShareHelper`, `StatementPdfGenerator`):**
-  - Purchase metrics strip (bill count, total purchase value, last purchase date), direct phone dialer (`ACTION_DIAL`), editable Telugu/English WhatsApp payment reminder dialog (`wa.me/<phone>` or Share Sheet fallback), date-range Customer Statement PDF & text export, and user-initiated WhatsApp receipt sharing.
-- **Payment Reminders & Local Notifications (`RemindersScreen`, `ReminderRepository`, `KiranaReminderWorker`):**
-  - `WorkManager` + `NotificationManager` channels for Customer Dues, Supplier Dues, Low Stock, Expiring/Expired Batches, and Daily/Weekly Business Summaries.
-  - Android 13+ (`POST_NOTIFICATIONS`) permission prompt card, per-category toggles, configurable frequency & expiry warning thresholds, manual `Run Check Now`, and persistent `NotificationHistoryEntity` log.
-- **Smart Inventory & Batch/Expiry Tracking (`BatchesScreen`, `ProductDetailScreen`, `AddEditProductScreen`, `PurchaseEntryScreen`):**
-  - Optional batch codes & expiry dates on opening stock and purchase items (`ProductBatchEntity` & `BatchStockMovementEntity`).
-  - **Automatic FEFO (First-Expiry-First-Out) Deduction:** POS billing allocates earliest-expiring non-expired stock first with weighted-average COGS snapshot; blocks expired batches unless the owner explicitly confirms an in-UI override (`pos_expired_override_dialog`); restores batches on sales returns; supports batch-level Expired/Damage write-offs (`BatchesScreen`).
-- **Business Intelligence & Smart Reorder (`InsightsScreen`, `AnalyticsRepository`):**
-  - Live Room-computed KPIs (Net Revenue, Period Growth %, Bill Count, Avg Bill Value, Cash vs Digital vs Credit split, Gross/Net Profit & Margin %, Expense Ratio %), custom `Canvas` daily trend chart, weekday sales distribution, Top Revenue / Top Margin / Fast / Slow / Non-Moving (30-day) product tabs, Category breakdown, Customer & Supplier intelligence, Expiry/Dead-stock risk valuation, and 30-day velocity-based **Smart Reorder Suggestions** (advisory only).
-- **Offline-First Local Backup & Restore (`BackupRestoreScreen`, `BackupRepository`):**
-  - Storage Access Framework (SAF) JSON export (`CreateDocument`) & import (`OpenDocument`) covering all Room tables + DataStore preferences, verified with canonical **SHA-256 checksum**, schema version validation, preview confirmation dialog, automatic pre-restore `LOCAL_SAFETY_SNAPSHOT` saved in `filesDir/safety_backups`, and atomic `@Transaction` database restore.
-  - **Honest External Integration Status:** `UnconfiguredFirebaseBackupProvider` explicitly reports `CloudBackupNotConfigured` until Firebase project configuration & cloud storage rules are connected.
-- **Free-Forever Core & Entitlement Architecture (`PremiumScreen`, `SubscriptionRepository`):**
-  - Core Kirana operations (POS, Khata, Inventory/Batches, Suppliers/Purchases, Expenses/Accounts, Core Reports/PDF, WhatsApp Share, Local JSON Backup/Restore) are **always free forever** (`isCoreFreeForever = true`) with zero ads.
-  - Local SHA-256 entitlement integrity verification (`TAMPER_RESET_FREE` on forged DB tampering) and `UnconfiguredPlayBillingGateway` that honestly reports `BillingNotConfigured` until Google Play Billing Console SKUs and server verification are configured.
+1. Open **[Releases](../../releases)** and select the latest version (e.g., `Naa Dukaan v1.0.0`).
+2. Under **Assets**, download `NaaDukaan-v<version>-<code>-release.apk` (or `-debug.apk` if signing secrets aren't configured yet).
+3. Verify integrity optionally with `SHA256SUMS.txt` and install on your Android device.
+
+---
+
+## Features
+
+### 1. Bilingual Experience (Telugu & English) & Shop Profile
+- **Live Language Switching:** Switch instantly between **తెలుగు** and **English** across the entire app while preserving your Telugu or English customer, product, supplier, and expense names.
+- **Guided 4-Step Shop Setup:** Welcome onboarding, language picker, shop details setup, and custom **shop profile photo** upload via the zero-permission Android Photo Picker.
+- **Smart Home Dashboard:** Real-time summary cards for Sales, Customer Udhaar, Supplier Payables, Low Stock alerts, Collections, Expenses, Gross Profit, and Stock Valuation, plus quick actions and recent activity.
+
+### 2. Clothing & Garment Inventory Management
+- **Variant Matrix (Size, Color, Brand, Fabric & Season):** Manage men's clothing and apparel products with custom size systems (S–XXL, waist/chest sizes, etc.), color options, brand, fabric, season, HSN/GST, barcode/SKU, and product photos.
+- **Exact Accounting Arithmetic:** Uses integer milli-units (`1 unit = 1,000 milli-units`) and exact `Long` paise currency math — zero floating-point rounding bugs.
+- **Batch, Expiry & Stock Controls:** Optional batch/expiry tracking with automatic **FEFO (First-Expiry-First-Out)** deduction, quick restock actions, damaged/write-off stock recording, and full stock movement history.
+
+### 3. Fast POS Billing, Barcode Scanner & Receipts
+- **Speedy Counter Billing:** Search by name or scan barcodes with **CameraX + ML Kit**, filter by category/size/color, customize manual selling prices and item/bill discounts, and accept **Split Payments** (Cash + UPI + Card + Customer Udhaar).
+- **Sales Returns & Garment Exchanges:** Process partial or full returns and size/item exchanges directly from sale details, automatically adjusting stock, accounts, and customer balances.
+- **Receipts & Printing:** Generate **Thermal 80mm PDF** and **A4 Invoice PDF** receipts, print via Android `PrintManager`, share formatted text receipts, or send directly via **WhatsApp**.
+
+### 4. Customer Udhaar (Khata) Ledger & Reminders
+- **Immutable Audit Ledger:** Complete customer CRUD with append-only ledger entries (`Opening Balance`, `Credit Purchase`, `Manual Debit`, `Payment Received`, `Adjustment`, `Reversal`) and safe transaction edit/cancel/reverse workflows.
+- **One-Tap Collection & Statements:** Direct phone call shortcut, editable Telugu/English **WhatsApp payment reminders**, and date-range **Customer Statement PDF** & text export.
+
+### 5. Suppliers, Purchases, Expenses & Cash/Bank Accounts
+- **Suppliers & Multi-Item Purchases:** Track supplier payables, enter multi-item purchase bills with **weighted-average purchase cost** recalculation, record supplier payments, and process purchase returns.
+- **Shop Expenses:** Categorized daily shop expenses with customizable bilingual categories and optional receipt photo attachments.
+- **Cash, UPI, Bank & Card Accounts:** Track real-time balances across all payment accounts and record atomic 2-legged **Internal Account Transfers** (excluded from P&L and operating cash flow).
+
+### 6. Owner Control Center, Business Intelligence & Daily Cash Closing
+- **Profit & Loss & Financial Reports:** Filter across 8 presets (`Today`, `Yesterday`, `This Week`, `7 Days`, `This Month`, `Previous Month`, `All Time`, `Custom Range`) with real P&L summaries (Net Sales, COGS, Gross Profit, Shop Expenses, Net Profit).
+- **Owner Control Center (BI):** Dedicated analytics screens for **Business Health**, **Clothing Size/Color/Brand Performance**, **Product Profitability**, **Inventory Intelligence & Smart Reorder Suggestions**, **Customer & Supplier Insights**, **Expense Intelligence**, and **Advanced Report Exports**.
+- **Daily Cash Closing:** Reconcile expected vs. counted drawer cash at day-end with variance tracking and closing audit history.
+
+### 7. Per-User Google Drive Backup, Local Backup & Nightly 9:00 PM Auto-Backup
+- **Checksum-Protected JSON Backups:** Export and restore all Room tables and app preferences with **SHA-256 checksum verification**, schema validation, preview confirmation, database integrity check (`PRAGMA integrity_check`), and an automatic pre-restore local safety snapshot.
+- **Your Own Google Drive Backup & Restore:** Save backups directly to and restore directly from **your own Google Drive** via Android Storage Access Framework (SAF) and direct Google Drive handoff — your data is never uploaded to any third-party developer server.
+- **Nightly 9:00 PM Auto-Backup & Smart Alerts:** Built-in `WorkManager` scheduler runs an automatic safety backup every night at **9:00 PM** and delivers timely local notifications for customer dues, supplier dues, low stock, and daily summaries (with first-launch Android 13+ notification permission prompt).
+
+### 8. App Security & Privacy
+- **App Lock:** Protect your shop ledger with a custom **PIN** and optional **Biometric Unlock** (`BiometricPrompt`) with configurable auto-lock timing.
+- **Built-in Legal & Transparency:** Includes in-app **Privacy Policy**, **Terms & Conditions**, and **About Us** screens under Settings.
+
+### 9. Free-Forever Core & Optional Pro Upgrade
+- **Always Free Core:** POS billing, Udhaar Khata, garment inventory, suppliers, purchases, expenses, accounts, PDF receipts, WhatsApp sharing, and local/Drive backup are free forever with zero ads.
+- **Google Play Billing (`billing-ktx`):** Optional **Pro Monthly**, **Pro Yearly**, and **Lifetime Unlock** plans with localized pricing and purchase restoration.
+
+---
 
 ## Tech Stack & Architecture
 
-- **Language & UI:** Kotlin, Jetpack Compose, Material 3, Navigation Compose (`@Serializable` type-safe routes), CameraX, ML Kit Barcode Scanning, Coil, Noto Sans Telugu & Plus Jakarta Sans bundled fonts.
-- **Architecture:** MVVM + Clean Repository Pattern + Manual Constructor DI (`AppContainer`).
-- **Persistence:** Room SQLite v4 (`NaaKiranaDatabase`) with explicit non-destructive `MIGRATION_1_2`, `MIGRATION_2_3`, and `MIGRATION_3_4` (preserving all historical Phase 1–3 data and migrating positive stock into Opening Batches), `@Transaction` atomicity, Jetpack DataStore Preferences, and WorkManager (`SyncStatusWorker`, `KiranaReminderWorker`).
+- **UI & Language:** Kotlin, Jetpack Compose, Material 3, Type-safe Navigation Compose, Bundled **Noto Sans Telugu** & **Plus Jakarta Sans** fonts.
+- **Architecture:** MVVM + Clean Repository Pattern + Manual Constructor Dependency Injection (`AppContainer`).
+- **Local Storage:** Room SQLite **v10** (40 entities with non-destructive migrations), Jetpack DataStore Preferences.
+- **Background & Hardware:** `WorkManager` (nightly 9:00 PM auto-backup & payment/stock reminders), CameraX + ML Kit Barcode Scanning, Coil, BiometricPrompt, Google Play Billing 8.0.0.
 
-## Verification
+---
 
-- **Unit & Robolectric Test Suite (`gradle :app:testDebugUnitTest`):** **44/44 tests passed** across 10 suites (`NaaKiranaPhase4RobolectricTest`, `NaaKiranaPhase4UiRobolectricTest`, `NaaKiranaPhase3RobolectricTest`, `NaaKiranaPhase3UiRobolectricTest`, `NaaKiranaPhase2RobolectricTest`, `NaaKiranaPhase2UiRobolectricTest`, `NaaKiranaRepositoryRobolectricTest`, `NaaKiranaUiRobolectricTest`, `ExampleRobolectricTest`, `ExampleUnitTest`).
-- **Build & Test Commands:**
-  ```bash
-  gradle :app:testDebugUnitTest
-  gradle :app:assembleDebug
-  ```
+## Automated CI/CD & Versioned Releases (GitHub Actions)
+
+This repository includes two GitHub Actions workflows:
+
+1. **Robolectric & Build CI (`.github/workflows/robolectric-ci.yml`)**
+   - Runs on every push and pull request to `main` / `master`.
+   - Executes all **27 JVM & Robolectric test suites**, uploads test reports, and verifies Debug APK + Release Kotlin compilation.
+
+2. **Versioned APK/AAB Build & Publish (`.github/workflows/release-build-publish.yml`)**
+   - **Automatic on push to `main` / `master`:** Automatically bumps the SemVer patch tag (`v1.0.0`, `v1.0.1`, ...), builds the versioned APK, generates `SHA256SUMS.txt`, and publishes a **GitHub Release**.
+   - **Tag-based releases:** Push any SemVer tag (e.g. `git tag v1.2.0 && git push origin v1.2.0`) to build and release that exact version.
+   - **Manual releases (`Actions -> Versioned APK/AAB Build & Publish -> Run workflow`):** Specify custom `version_name`, optional `version_code`, and optional Google Play upload track (`internal`, `alpha`, `beta`, `production`).
+
+### Optional GitHub Repository Secrets (for Play Store Signed Releases)
+Without secrets, the release workflow publishes a versioned installable Debug APK to GitHub Releases. To publish Play Store–signed Release APKs and AABs, add these secrets under **Settings → Secrets and variables → Actions**:
+
+| Secret Name | Purpose |
+| --- | --- |
+| `KEYSTORE_BASE64` | Base64-encoded upload keystore (`.jks`) |
+| `STORE_PASSWORD` | Keystore password |
+| `KEY_PASSWORD` | Key password (key alias: `upload`) |
+| `PLAY_SERVICE_ACCOUNT_JSON` | *(Optional)* Google Play Console service account JSON for automated AAB upload |
+
+---
+
+## Building Locally
+
+```bash
+# Run the full JVM & Robolectric unit/UI test suite
+./gradlew :app:testDebugUnitTest
+
+# Build the Debug APK
+./gradlew :app:assembleDebug
+
+# Build a custom-versioned Debug APK
+./gradlew :app:assembleDebug -PappVersionName=1.0.0 -PappVersionCode=10000
+```
+
+---
+
+## Credits & Contact
+
+- **Developer:** **Mahesh_Yarramala**
+- **Email:** [devops.maheshbabu@gmail.com](mailto:devops.maheshbabu@gmail.com)
+- **Instagram:** [@mahesh.yarramala](https://www.instagram.com/mahesh.yarramala)
