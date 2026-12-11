@@ -158,8 +158,20 @@ jobs:
             echo "keystore_path=${KEYSTORE_FILE}" >> "$GITHUB_OUTPUT"
             echo "Release upload keystore prepared."
           else
-            if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
-              base64 --decode debug.keystore.base64 > debug.keystore
+            if [ ! -f debug.keystore ]; then
+              if [ -f debug.keystore.base64 ]; then
+                base64 --decode debug.keystore.base64 > debug.keystore
+              else
+                keytool -genkeypair -v \
+                  -keystore debug.keystore \
+                  -storepass android \
+                  -alias androiddebugkey \
+                  -keypass android \
+                  -keyalg RSA \
+                  -keysize 2048 \
+                  -validity 10000 \
+                  -dname "CN=Android Debug,O=Android,C=US"
+              fi
             fi
             echo "has_release_keystore=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Release signing secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD) not set. Building versioned Debug APK instead."
